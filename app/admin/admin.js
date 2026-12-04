@@ -148,12 +148,19 @@ function setupLogin() {
   });
 
   if (sessionStorage.getItem('aura_admin_logged') === 'true') {
-    adminState.isLoggedIn = true;
-    const savedProfile = sessionStorage.getItem('aura_active_profile');
-    if (savedProfile) {
-      adminState.currentProfileId = savedProfile;
-    }
-    showDashboard();
+    db.checkSessionApi().then((session) => {
+      if (session.authenticated || session.offline) {
+        adminState.isLoggedIn = true;
+        const savedProfile = sessionStorage.getItem('aura_active_profile');
+        if (savedProfile) {
+          adminState.currentProfileId = savedProfile;
+        }
+        showDashboard();
+      } else {
+        sessionStorage.removeItem('aura_admin_logged');
+        sessionStorage.removeItem('aura_user_role');
+      }
+    });
   }
 
   loginForm.addEventListener('submit', async (e) => {
@@ -249,9 +256,9 @@ function setupUserMenuAndProfile() {
   });
 
   // Opción "Cerrar Sesión"
-  document.getElementById('btnLogout')?.addEventListener('click', () => {
+  document.getElementById('btnLogout')?.addEventListener('click', async () => {
     if (dropdown) dropdown.style.display = 'none';
-    db.logoutApi();
+    await db.logoutApi();
     adminState.isLoggedIn = false;
     document.getElementById('adminDashboardSection').style.display = 'none';
     document.getElementById('loginSection').style.display = 'flex';

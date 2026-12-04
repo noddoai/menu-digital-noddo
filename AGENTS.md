@@ -87,11 +87,18 @@ menu-digital-noddo/
 8. **Cambios grandes documentados primero**: Antes de una refactorización grande o feature nueva compleja, documentar el plan y los archivos afectados en `docs/specs/` o `docs/architecture/`.
 9. **Verificación mínima tras editar**: Confirmar que el servidor (`npm run dev` / `node server/server.js`) arranca sin errores y que los imports ES Modules (`.js`) y hojas CSS resuelven sin errores en consola.
 10. **Mantener actualizado `docs/architecture/file-index.md`**: Cada vez que se cree, mueva, elimine o cambie la responsabilidad de un archivo, actualizar su entrada en `docs/architecture/file-index.md`.
+11. **Seguridad y Estándares (OWASP Top 10 / ASVS, REST y WCAG)**:
+    - **Control de acceso multitenant (anti-IDOR):** en rutas protegidas, filtrar siempre por `req.user.tenantId` de la sesión; nunca confiar en un `tenantId` o `id` enviado sin validar pertenencia.
+    - **Prevención de XSS en Vanilla JS:** usar `textContent` para textos ingresados por usuarios o escapar valores dinámicos antes de insertarlos con `innerHTML`.
+    - **Sin inyección SQL:** usar siempre queries parametrizadas (`$1, $2`) u ORM (Prisma), jamás concatenar strings en SQL.
+    - **Autenticación y secretos:** JWT en cookie `HttpOnly`, contraseñas con `bcryptjs`, nunca exponer `.env`, claves (`JWT_SECRET`) ni stack traces internos al cliente.
+    - **Validación y semántica HTTP (RFC 9110):** validar entradas en backend antes de persistir y devolver códigos consistentes (`400`, `401`, `403`, `404`, `409`, `500`).
+    - **Accesibilidad / Contraste (WCAG AA):** respetar contraste legible al generar o aplicar colores dinámicos y temas claro/oscuro por comercio.
 
 ---
 
 ## 4. Guía rápida para trabajar con agentes en este repo
 Cuando pidas una tarea a un agente, indicale:
-- En qué dominio trabaja: `app/menu/`, `app/admin/`, `app/shared/` o `server/server.js`.
+- En qué dominio trabaja: `app/menu/`, `app/admin/`, `app/shared/` o `server/src/`.
 - Que respete `AGENTS.md`, `docs/architecture/folder-structure.md` y `docs/architecture/file-index.md`.
 - Que mantenga módulos chicos en JS Vanilla (ES Modules) y CSS organizado, sin mezclar código de `admin/` en `menu/` ni agregar dependencias externas innecesarias.

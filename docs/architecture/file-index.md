@@ -9,7 +9,27 @@ Guía rápida para desarrolladores y agentes de IA sobre **qué contiene cada ar
 
 | Archivo | Qué contiene / Responsabilidad |
 | :--- | :--- |
-| `server/server.js` | Servidor Express (`/api/v1/...`), autenticación JWT (`authenticateToken`), conexión PostgreSQL (`pg`), fallback `memoryDb` y montaje de estáticos de `app/` (`/shared`, `/assets`, `/admin`, `/`). |
+| `server/server.js` | Punto de entrada: arranca `app.listen(PORT)` importando `src/app.js`. |
+| `server/src/app.js` | Configura Express (`cors` con `credentials: true`, `cookie-parser`, `json`), estáticos de `app/` (`/shared`, `/assets`, `/admin`, `/`) y monta `/api/v1`. |
+| `server/src/config/env.js` | Variables de entorno (`PORT`, `JWT_SECRET`, `DATABASE_URL`, `CORS_ORIGIN`), opciones de cookie `HttpOnly` (`noddo_access_token`) y rutas `ROOT_DIR` / `APP_DIR`. |
+| `server/src/config/database.js` | Pool PostgreSQL (`pg`), `getPool()`, fallback `memoryDb` y lectura/escritura local de leads (`db/leads.json`). |
+| `server/src/middlewares/auth.middleware.js` | Middleware `authenticateToken` (verifica JWT desde cookie `HttpOnly` o header `Bearer`). |
+| `server/src/modules/health/health.routes.js` | Endpoint `GET /api/v1/health`. |
+| `server/src/modules/auth/auth.routes.js` | Rutas `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` y `GET /api/v1/auth/me`. |
+| `server/src/modules/auth/auth.controller.js` | Controladores `login` (setea cookie `HttpOnly`), `logout` (`clearCookie`) y `me`. |
+| `server/src/modules/auth/auth.service.js` | Lógica de autenticación (`loginUser`) en DB o fallback demo y firma de JWT. |
+| `server/src/modules/menus/menus.routes.js` | Rutas `GET /api/v1/public/menus/:slug` y `PATCH /api/v1/admin/theme`. |
+| `server/src/modules/menus/menus.controller.js` | Controladores `getPublicMenu` y `patchTheme`. |
+| `server/src/modules/menus/menus.service.js` | Armado del menú público por slug y actualización de branding/tema. |
+| `server/src/modules/items/items.routes.js` | Rutas CRUD y toggles de `/api/v1/admin/items`. |
+| `server/src/modules/items/items.controller.js` | Controladores `listItems`, `createItem`, `patchToggleStock`, `patchToggleFeatured`, `removeItem`. |
+| `server/src/modules/items/items.service.js` | Queries DB y fallback en memoria para ítems de catálogo. |
+| `server/src/modules/qr/qr.routes.js` | Ruta `GET /api/v1/admin/qr-code`. |
+| `server/src/modules/qr/qr.controller.js` | Controlador `getQrCode`. |
+| `server/src/modules/qr/qr.service.js` | Generación de URL pública del local y enlaces PNG/SVG del QR. |
+| `server/src/modules/leads/leads.routes.js` | Rutas `POST /api/v1/public/leads` y `GET /api/v1/admin/leads`. |
+| `server/src/modules/leads/leads.controller.js` | Controladores `postLead` y `getLeads`. |
+| `server/src/modules/leads/leads.service.js` | Persistencia de leads B2B en PostgreSQL y respaldo local `db/leads.json`. |
 | `db/schema.sql` | DDL PostgreSQL local (`tenants`, `users`, `menus`, `categories`, `items`, `ingredients`, `item_ingredients`, `promotions`, `qr_codes`). |
 | `db/seed.sql` | Datos semilla iniciales para PostgreSQL local. |
 | `db/supabase_schema.sql` | DDL adaptado a Supabase Cloud. |
@@ -23,7 +43,10 @@ Guía rápida para desarrolladores y agentes de IA sobre **qué contiene cada ar
 | :--- | :--- |
 | `AGENTS.md` | Reglas de oro obligatorias, stack oficial y guía rápida para agentes de IA. |
 | `docs/architecture/folder-structure.md` | Mapa de carpetas, principio de aislamiento `menu/` vs `admin/`, contratos `/api/v1/...` y convenciones. |
+| `docs/architecture/database-model.md` | Diseño técnico de base de datos relacional (sin JSONB), `ENUM` en mayúsculas y 24 modelos para Prisma/PostgreSQL. |
+| `docs/architecture/database-model.dbml` | Exportación DBML del modelo relacional lista para visualizar y compartir en dbdiagram.io. |
 | `docs/architecture/file-index.md` | Este inventario archivo por archivo. |
+| `docs/specs/database-rbac-and-prisma-migration.md` | Especificación funcional y plan por fases (Organizaciones/Sucursales, RBAC, excepciones custom y migración a Prisma). |
 
 ---
 
@@ -31,8 +54,8 @@ Guía rápida para desarrolladores y agentes de IA sobre **qué contiene cada ar
 
 | Archivo | Qué contiene / Responsabilidad |
 | :--- | :--- |
-| `app/shared/services/api-client.js` | Cliente HTTP centralizado (`apiRequest`, `apiClient`, `ApiError`, `getAuthToken`). Normaliza URL `/api/v1`, headers `Content-Type` + `Authorization: Bearer`, timeout y errores. |
-| `app/shared/db.js` | SDK cliente actual: estado en `localStorage` para modo offline/demo y sincronización hacia la API usando `apiRequest`. |
+| `app/shared/services/api-client.js` | Cliente HTTP centralizado (`apiRequest`, `apiClient`, `ApiError`). Normaliza URL `/api/v1`, envía cookies `HttpOnly` (`credentials: 'include'`), timeout y errores. |
+| `app/shared/db.js` | SDK cliente actual: estado en `localStorage` para modo offline/demo y sincronización/sesión (`/auth/login`, `/auth/me`, `/auth/logout`) usando `apiRequest`. |
 | `app/shared/menuData.js` | Perfiles demo (`BUSINESS_PROFILES`) y catálogo inicial (`MENU_ITEMS`). Importado también por `server/server.js` para `memoryDb`. |
 | `app/shared/utils/asset-url.js` | Helper `resolveAssetUrl(url)` para normalizar rutas de imágenes locales (`/assets/...`). |
 | `app/shared/utils/formatters.js` | Helper `formatPrice(amount, symbol)` para formateo de moneda (`$` y `€`). |

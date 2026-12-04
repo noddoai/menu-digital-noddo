@@ -1,0 +1,408 @@
+Project Noddo {
+  database_type: 'PostgreSQL'
+  Note: 'Modelo relacional SaaS B2B Multitenant (sin JSONB, ENUMs en mayúsculas)'
+}
+
+// ==========================================
+// 1. ENUMS
+// ==========================================
+
+Enum GlobalRole {
+  SUPERADMIN
+  USER
+}
+
+Enum OrganizationRole {
+  OWNER
+  ADMIN
+}
+
+Enum RestaurantRole {
+  MANAGER
+  CASHIER
+  STAFF
+}
+
+Enum PlanTier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+Enum ThemeMode {
+  DARK
+  LIGHT
+}
+
+Enum MenuLayout {
+  VISUAL_CARDS
+  COMPACT_LIST
+}
+
+Enum LeadStatus {
+  NEW
+  CONTACTED
+  TRIAL_ACTIVE
+  CONVERTED
+  ARCHIVED
+}
+
+// ==========================================
+// A. ORGANIZACIÓN Y SUCURSALES
+// ==========================================
+
+Table organizations {
+  id uuid [pk, default: `gen_random_uuid()`]
+  name varchar [not null]
+  plan_tier PlanTier [not null, default: 'FREE']
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table restaurants {
+  id uuid [pk, default: `gen_random_uuid()`]
+  organization_id uuid [not null, ref: > organizations.id]
+  name varchar [not null]
+  slug varchar [not null, unique]
+  currency_symbol varchar [not null, default: '$']
+  currency_code varchar [not null, default: 'ARS']
+  default_locale varchar [not null, default: 'es']
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table restaurant_settings {
+  id uuid [pk, default: `gen_random_uuid()`]
+  restaurant_id uuid [not null, unique, ref: - restaurants.id]
+  tagline varchar
+  hero_badge varchar
+  logo_url text
+  accent_color varchar [not null, default: '#d97706']
+  theme_mode ThemeMode [not null, default: 'DARK']
+  font_family varchar [not null, default: 'Inter']
+  menu_layout MenuLayout [not null, default: 'VISUAL_CARDS']
+  show_prep_time boolean [not null, default: true]
+  is_menu_active boolean [not null, default: true]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table restaurant_locales {
+  id uuid [pk, default: `gen_random_uuid()`]
+  restaurant_id uuid [not null, ref: > restaurants.id]
+  locale varchar [not null]
+  is_default boolean [not null, default: false]
+
+  indexes {
+    (restaurant_id, locale) [unique]
+  }
+}
+
+// ==========================================
+// B. IDENTIDAD, MEMBRESÍAS Y SESIONES
+// ==========================================
+
+Table users {
+  id uuid [pk, default: `gen_random_uuid()`]
+  email varchar [unique]
+  username varchar [unique]
+  password_hash varchar [not null]
+  full_name varchar [not null]
+  global_role GlobalRole [not null, default: 'USER']
+  is_active boolean [not null, default: true]
+  last_login_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table organization_members {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null, ref: > users.id]
+  organization_id uuid [not null, ref: > organizations.id]
+  role OrganizationRole [not null, default: 'ADMIN']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, organization_id) [unique]
+  }
+}
+
+Table restaurant_members {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null, ref: > users.id]
+  restaurant_id uuid [not null, ref: > restaurants.id]
+  role RestaurantRole [not null, default: 'STAFF']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, restaurant_id) [unique]
+  }
+}
+
+Table refresh_tokens {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null, ref: > users.id]
+  token_hash varchar [not null, unique]
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// ==========================================
+// C. CARTA, VARIACIONES Y COMBOS
+// ==========================================
+
+Table menus {
+  id uuid [pk, default: `gen_random_uuid()`]
+  restaurant_id uuid [not null, ref: > restaurants.id]
+  name varchar [not null]
+  slug varchar [not null]
+  description text
+  display_order int [not null, default: 0]
+  is_active boolean [not null, default: true]
+
+  indexes {
+    (restaurant_id, slug) [unique]
+  }
+}
+
+Table categories {
+  id uuid [pk, default: `gen_random_uuid()`]
+  restaurant_id uuid [not null, ref: > restaurants.id]
+  menu_id uuid [not null, ref: > menus.id]
+  name varchar [not null]
+  slug varchar [not null]
+  icon varchar [not null, default: 'sparkles']
+  display_order int [not null, default: 0]
+  is_active boolean [not null, default: true]
+
+  indexes {
+    (menu_id, slug) [unique]
+  }
+}
+
+Table items {
+  id uuid [pk, default: `gen_random_uuid()`]
+  restaurant_id uuid [not null, ref: > restaurants.id]
+  category_id uuid [not null, ref: > categories.id]
+  name varchar [not null]
+  price decimal(10,2) [not null]
+  formatted_price_override varchar
+  short_description text
+  full_story text
+  is_available boolean [not null, default: true]
+  is_chef_special boolean [not null, default: false]
+  is_featured boolean [not null, default: false]
+  is_combo boolean [not null, default: false]
+  has_variations boolean [not null, default: false]
+  prep_time varchar
+  rating decimal(3,2)
+  hero_image_url text
+  video_loop_url text
+  model_3d_url text
+  pairing_name varchar
+  pairing_price decimal(10,2)
+  pairing_reason text
+  display_order int [not null, default: 0]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table item_variations {
+  id uuid [pk, default: `gen_random_uuid()`]
+  restaurant_id uuid [not null, ref: > restaurants.id]
+  item_id uuid [not null, ref: > items.id]
+  name varchar [not null]
+  description text
+  price decimal(10,2) [not null]
+  is_available boolean [not null, default: true]
+  display_order int [not null, default: 0]
+}
+
+Table combo_items {
+  id uuid [pk, default: `gen_random_uuid()`]
+  restaurant_id uuid [not null, ref: > restaurants.id]
+  combo_item_id uuid [not null, ref: > items.id]
+  component_item_id uuid [not null, ref: > items.id]
+  quantity int [not null, default: 1]
+
+  indexes {
+    (combo_item_id, component_item_id) [unique]
+  }
+}
+
+// ==========================================
+// D. INGREDIENTES, ALÉRGENOS Y ETIQUETAS
+// ==========================================
+
+Table allergens {
+  id uuid [pk, default: `gen_random_uuid()`]
+  code varchar [not null, unique, note: 'gluten, dairy, nuts, peanuts, shellfish, fish, eggs, soy']
+  name varchar [not null]
+  icon varchar
+}
+
+Table dietary_tags {
+  id uuid [pk, default: `gen_random_uuid()`]
+  code varchar [not null, unique, note: 'vegan, vegetarian, gluten_free, dairy_free, nut_free']
+  name varchar [not null]
+  icon varchar
+}
+
+Table ingredients {
+  id uuid [pk, default: `gen_random_uuid()`]
+  restaurant_id uuid [not null, ref: > restaurants.id]
+  name varchar [not null]
+  icon varchar
+  description text
+  allergen_warning varchar
+  ai_analyzed boolean [not null, default: false]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table ingredient_allergens {
+  id uuid [pk, default: `gen_random_uuid()`]
+  ingredient_id uuid [not null, ref: > ingredients.id]
+  allergen_id uuid [not null, ref: > allergens.id]
+
+  indexes {
+    (ingredient_id, allergen_id) [unique]
+  }
+}
+
+Table ingredient_dietary_tags {
+  id uuid [pk, default: `gen_random_uuid()`]
+  ingredient_id uuid [not null, ref: > ingredients.id]
+  dietary_tag_id uuid [not null, ref: > dietary_tags.id]
+
+  indexes {
+    (ingredient_id, dietary_tag_id) [unique]
+  }
+}
+
+Table item_ingredients {
+  id uuid [pk, default: `gen_random_uuid()`]
+  restaurant_id uuid [not null, ref: > restaurants.id]
+  item_id uuid [not null, ref: > items.id]
+  ingredient_id uuid [not null, ref: > ingredients.id]
+  is_removable boolean [not null, default: false]
+  is_extra boolean [not null, default: false]
+  extra_cost decimal(10,2) [not null, default: 0]
+  display_order int [not null, default: 0]
+
+  indexes {
+    (item_id, ingredient_id) [unique]
+  }
+}
+
+// ==========================================
+// E. TRADUCCIONES, MARKETING, QR Y LEADS
+// ==========================================
+
+Table category_translations {
+  id uuid [pk, default: `gen_random_uuid()`]
+  category_id uuid [not null, ref: > categories.id]
+  locale varchar [not null]
+  name varchar [not null]
+
+  indexes {
+    (category_id, locale) [unique]
+  }
+}
+
+Table item_translations {
+  id uuid [pk, default: `gen_random_uuid()`]
+  item_id uuid [not null, ref: > items.id]
+  locale varchar [not null]
+  name varchar [not null]
+  short_description text
+  full_story text
+
+  indexes {
+    (item_id, locale) [unique]
+  }
+}
+
+Table promotions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  restaurant_id uuid [not null, ref: > restaurants.id]
+  title varchar [not null]
+  subtitle text
+  badge varchar
+  show_text_overlay boolean [not null, default: true]
+  image_url text [not null]
+  button_text varchar
+  target_item_id uuid [ref: > items.id]
+  is_active boolean [not null, default: true]
+  start_date timestamptz
+  end_date timestamptz
+  display_order int [not null, default: 0]
+}
+
+Table qr_codes {
+  id uuid [pk, default: `gen_random_uuid()`]
+  restaurant_id uuid [not null, unique, ref: > restaurants.id]
+  target_url text [not null]
+  fg_color varchar [not null, default: '#000000']
+  bg_color varchar [not null, default: '#ffffff']
+  logo_embed_url text
+  size_px int [not null, default: 512]
+  download_count int [not null, default: 0]
+}
+
+Table b2b_leads {
+  id uuid [pk, default: `gen_random_uuid()`]
+  full_name varchar [not null]
+  business_name varchar [not null]
+  phone_whatsapp varchar [not null]
+  email varchar
+  business_type varchar
+  offer_claimed varchar
+  status LeadStatus [not null, default: 'NEW']
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// ==========================================
+// GRUPOS VISUALES PARA DBDIAGRAM
+// ==========================================
+
+TableGroup Organizacion_y_Sucursales {
+  organizations
+  restaurants
+  restaurant_settings
+  restaurant_locales
+}
+
+TableGroup Identidad_y_RBAC {
+  users
+  organization_members
+  restaurant_members
+  refresh_tokens
+}
+
+TableGroup Carta_y_Combos {
+  menus
+  categories
+  items
+  item_variations
+  combo_items
+}
+
+TableGroup Ingredientes_y_Alergenos {
+  allergens
+  dietary_tags
+  ingredients
+  ingredient_allergens
+  ingredient_dietary_tags
+  item_ingredients
+}
+
+TableGroup Traducciones_Marketing_y_Leads {
+  category_translations
+  item_translations
+  promotions
+  qr_codes
+  b2b_leads
+}

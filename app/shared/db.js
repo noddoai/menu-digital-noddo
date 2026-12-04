@@ -5,12 +5,11 @@
  */
 
 import { BUSINESS_PROFILES, MENU_ITEMS } from './menuData.js';
-import { apiRequest, AUTH_TOKEN_STORAGE_KEY, getAuthToken } from './services/api-client.js';
+import { apiRequest } from './services/api-client.js';
 
 const STORAGE_KEY_ITEMS = 'aura_menu_items_v7';
 const STORAGE_KEY_THEMES = 'aura_menu_themes_v7';
 const STORAGE_KEY_BANNERS = 'aura_menu_banners_v9';
-const STORAGE_KEY_AUTH_TOKEN = AUTH_TOKEN_STORAGE_KEY;
 const STORAGE_KEY_AUTH_USER = 'aura_auth_user_v1';
 
 function getProfileDef(profileId) {
@@ -27,20 +26,12 @@ export const db = {
 
   async checkApiStatus() {
     try {
-      await apiRequest('/health', { auth: false, timeoutMs: 2000 });
+      await apiRequest('/health', { timeoutMs: 2000 });
       this.apiAvailable = true;
     } catch {
       this.apiAvailable = false;
     }
     return this.apiAvailable;
-  },
-
-  getAuthHeaders() {
-    const token = getAuthToken();
-    return {
-      'Content-Type': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-    };
   },
 
   // ==========================================
@@ -364,12 +355,11 @@ export const db = {
     try {
       const res = await apiRequest('/auth/login', {
         method: 'POST',
-        auth: false,
         body: { email: cleanEmail, password: cleanPass },
         timeoutMs: 3000
       });
-      if (res?.token && res?.user) {
-        localStorage.setItem(STORAGE_KEY_AUTH_TOKEN, res.token);
+      if (res?.user) {
+        localStorage.removeItem('aura_auth_token_v1');
         const userWithProfile = {
           ...res.user,
           profileId: res.user.profileId || inferProfileId(res.user.email || cleanEmail)
@@ -448,23 +438,27 @@ export const db = {
     return updated;
   },
 
-  logoutApi() {
-    localStorage.removeItem(STORAGE_KEY_AUTH_TOKEN);
+  async checkSessionApi() {
+    try {
+      const res = await apiRequest('/auth/me', { timeoutMs: 2500 });
+      return { authenticated: true, user: res?.user || null };
+    } catch (err) {
+      if (err && (err.status === 401 || err.status === 403)) {
+        return { authenticated: false };
+      }
+      return { authenticated: false, offline: true };
+    }
+  },
+
+  async logoutApi() {
+    await apiRequest('/auth/logout', { method: 'POST', timeoutMs: 2000 }).catch(() => null);
+    localStorage.removeItem('aura_auth_token_v1');
     localStorage.removeItem(STORAGE_KEY_AUTH_USER);
     sessionStorage.removeItem('aura_admin_logged');
     sessionStorage.removeItem('aura_user_role');
   },
 
-  async ensureAuthToken() {
-    if (getAuthToken()) return true;
-    if (sessionStorage.getItem('aura_admin_logged') !== 'true') return false;
-    const currentUser = this.getCurrentUser();
-    await this.loginApi(currentUser?.email || 'admin@gourmetbistro.com', 'admin123');
-    return Boolean(getAuthToken());
-  },
-
   async syncItemToApi(itemData) {
-    if (!(await this.ensureAuthToken())) return null;
     return apiRequest('/admin/items', {
       method: 'POST',
       body: itemData
@@ -472,7 +466,6 @@ export const db = {
   },
 
   async syncPatchToApi(path, payload) {
-    if (!(await this.ensureAuthToken())) return null;
     return apiRequest(path, {
       method: 'PATCH',
       body: payload
@@ -480,7 +473,6 @@ export const db = {
   },
 
   async syncDeleteToApi(path) {
-    if (!(await this.ensureAuthToken())) return null;
     return apiRequest(path, {
       method: 'DELETE'
     }).catch(() => null);

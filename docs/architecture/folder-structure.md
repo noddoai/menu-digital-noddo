@@ -21,7 +21,12 @@ menu-digital-noddo/
 │   └── adr/                           # Architecture Decision Records (decisiones técnicas)
 │
 ├── server/                            # Backend API REST (Node.js + Express)
-│   └── server.js                      # Endpoints REST (/api/v1/...), auth JWT, Postgres y fallback en memoria
+│   ├── server.js                      # Punto de entrada (app.listen)
+│   └── src/
+│       ├── app.js                     # Configuración Express, estáticos app/ y montaje /api/v1
+│       ├── config/                    # env.js, database.js (pool pg + memoryDb)
+│       ├── middlewares/               # auth.middleware.js (authenticateToken)
+│       └── modules/                   # Features: health/, auth/, menus/, items/, qr/, leads/ (routes + controller + service)
 │
 ├── app/                               # Frontend Vanilla (HTML5 + CSS3 modular + ES Modules)
 │   ├── assets/                        # Imágenes de catálogo, platos y promos (/assets/...)
