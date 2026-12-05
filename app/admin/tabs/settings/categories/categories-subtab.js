@@ -4,6 +4,8 @@
  */
 
 import { db } from '../../../../shared/db.js';
+import { INPUT_LIMITS, validateTextLength } from '../../../../shared/utils/validators.js';
+import { bindClearErrorOnInput, clearFieldErrors, showFieldError } from '../../../utils/form-feedback.js';
 
 let categoriesContext = {
   getProfileId: () => 'restaurant',
@@ -58,12 +60,22 @@ export function initCategoriesSubtab(context = {}) {
 
   const form = document.getElementById('addCategoryForm');
   if (!form) return;
+  bindClearErrorOnInput(form);
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    clearFieldErrors(form);
     const input = document.getElementById('newCategoryName');
-    const categoryName = input ? input.value.trim() : '';
-    if (!categoryName) return;
+    const nameCheck = validateTextLength(input?.value, 'El nombre de la categoría', {
+      min: 1,
+      max: INPUT_LIMITS.NAME_MAX_LEN,
+      required: true
+    });
+    if (!nameCheck.valid) {
+      showFieldError(input, nameCheck.error, { container: form, scroll: false });
+      return;
+    }
+    const categoryName = nameCheck.value;
 
     db.addCategory(categoriesContext.getProfileId(), categoryName);
     categoriesContext.showToast(`Categoría "${categoryName}" creada exitosamente`);

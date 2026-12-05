@@ -32,11 +32,11 @@
       <form id="loginForm" class="admin-form" onsubmit="event.preventDefault();">
         <div class="form-group">
           <label for="loginUser"><i data-lucide="mail"></i> Correo Electrónico</label>
-          <input type="email" id="loginUser" value="admin@gourmetbistro.com" required placeholder="ej: contacto@mi-restaurante.com">
+          <input type="email" id="loginUser" value="admin@gourmetbistro.com" maxlength="255" required placeholder="ej: contacto@mi-restaurante.com">
         </div>
         <div class="form-group">
           <label for="loginPass"><i data-lucide="lock"></i> Contraseña</label>
-          <input type="password" id="loginPass" value="admin123" required placeholder="••••••••">
+          <input type="password" id="loginPass" value="admin123" maxlength="100" required placeholder="••••••••">
         </div>
         <div id="loginError" class="login-error-message" style="display:none;">
           <i data-lucide="alert-circle"></i> Credenciales de acceso incorrectas
@@ -243,7 +243,7 @@
           <div class="form-row-2col">
             <div class="form-group">
               <label for="editDishName">Nombre del Producto *</label>
-              <input type="text" id="editDishName" placeholder="ej: Salmón a la Limonada" required>
+              <input type="text" id="editDishName" maxlength="120" placeholder="ej: Salmón a la Limonada" required>
             </div>
             <div class="form-group">
               <label for="editDishCategory">Categoría *</label>
@@ -256,12 +256,12 @@
               <label for="editDishPrice">Precio Base del Producto ($) *</label>
               <div class="input-price-wrapper">
                 <span class="price-symbol">$</span>
-                <input type="number" id="editDishPrice" placeholder="0" step="100">
+                <input type="number" id="editDishPrice" placeholder="0" min="0" max="99999999.99" step="any">
               </div>
             </div>
             <div class="form-group">
               <label for="editPrepTime">Tiempo Estimado de Cocina</label>
-              <input type="text" id="editPrepTime" placeholder="ej: 15-20 min">
+              <input type="text" id="editPrepTime" maxlength="30" placeholder="ej: 15-20 min">
             </div>
           </div>
 
@@ -321,12 +321,12 @@
 
           <div class="form-group">
             <label for="editShortDesc">Descripción Breve (Visible en la Carta) *</label>
-            <input type="text" id="editShortDesc" placeholder="Ingredientes principales y método de preparación" required>
+            <input type="text" id="editShortDesc" maxlength="300" placeholder="Ingredientes principales y método de preparación" required>
           </div>
 
           <div class="form-group">
             <label for="editFullStory">Notas del Chef / Historia de la Receta</label>
-            <textarea id="editFullStory" rows="3" placeholder="Detalles de la receta, origen de los insumos o maridaje sugerido..."></textarea>
+            <textarea id="editFullStory" rows="3" maxlength="2000" placeholder="Detalles de la receta, origen de los insumos o maridaje sugerido..."></textarea>
           </div>
 
           <!-- COMPONENTES E INGREDIENTES -->
@@ -471,9 +471,9 @@
           <input type="checkbox" id="bannerShowTextOverlay">
         </label>
         <div id="bannerTextOverlayFields" style="display: none; margin-top: 10px; flex-direction: column; gap: 8px;">
-          <input type="text" id="bannerOverlayBadge" placeholder="Etiqueta (ej: MERIENDA 3X2)" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.82rem;">
-          <input type="text" id="bannerOverlayTitle" placeholder="Título principal de la promo" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.82rem;">
-          <input type="text" id="bannerOverlaySubtitle" placeholder="Subtítulo o vigencia (ej: Lun a Vie 16 a 19hs)" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.82rem;">
+          <input type="text" id="bannerOverlayBadge" maxlength="40" placeholder="Etiqueta (ej: MERIENDA 3X2)" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.82rem;">
+          <input type="text" id="bannerOverlayTitle" maxlength="100" placeholder="Título principal de la promo" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.82rem;">
+          <input type="text" id="bannerOverlaySubtitle" maxlength="140" placeholder="Subtítulo o vigencia (ej: Lun a Vie 16 a 19hs)" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.82rem;">
         </div>
       </div>
     </div>
@@ -539,12 +539,12 @@
     <form id="userProfileForm" style="padding: 20px 24px;">
       <div class="form-group" style="margin-bottom: 14px;">
         <label style="font-weight:700; font-size:0.85rem; color:#0f172a;">Nombre Completo *</label>
-        <input type="text" id="inputUserProfileName" required placeholder="ej: Administrador Principal" class="form-select" style="padding: 10px 14px; margin-top:6px; font-size:0.9rem;">
+        <input type="text" id="inputUserProfileName" maxlength="120" required placeholder="ej: Administrador Principal" class="form-select" style="padding: 10px 14px; margin-top:6px; font-size:0.9rem;">
       </div>
 
       <div class="form-group" style="margin-bottom: 16px;">
         <label style="font-weight:700; font-size:0.85rem; color:#0f172a;">Correo Electrónico *</label>
-        <input type="email" id="inputUserProfileEmail" required placeholder="ej: admin@gourmetbistro.com" class="form-select" style="padding: 10px 14px; margin-top:6px; font-size:0.9rem;">
+        <input type="email" id="inputUserProfileEmail" maxlength="255" required placeholder="ej: admin@gourmetbistro.com" class="form-select" style="padding: 10px 14px; margin-top:6px; font-size:0.9rem;">
       </div>
 
       <div style="border-top: 1px solid #e2e8f0; padding-top: 14px; margin-top: 14px;">
@@ -553,12 +553,12 @@
 
         <div class="form-group" style="margin-bottom: 12px;">
           <label style="font-size:0.82rem; font-weight:600; color:#475569;">Nueva Contraseña</label>
-          <input type="password" id="inputUserNewPassword" placeholder="Mínimo 6 caracteres" class="form-select" style="padding: 9px 12px; margin-top:4px; font-size:0.88rem;">
+          <input type="password" id="inputUserNewPassword" minlength="6" maxlength="100" placeholder="Mínimo 6 caracteres" class="form-select" style="padding: 9px 12px; margin-top:4px; font-size:0.88rem;">
         </div>
 
         <div class="form-group" style="margin-bottom: 12px;">
           <label style="font-size:0.82rem; font-weight:600; color:#475569;">Confirmar Nueva Contraseña</label>
-          <input type="password" id="inputUserConfirmPassword" placeholder="Repita la nueva contraseña" class="form-select" style="padding: 9px 12px; margin-top:4px; font-size:0.88rem;">
+          <input type="password" id="inputUserConfirmPassword" minlength="6" maxlength="100" placeholder="Repita la nueva contraseña" class="form-select" style="padding: 9px 12px; margin-top:4px; font-size:0.88rem;">
         </div>
       </div>
 

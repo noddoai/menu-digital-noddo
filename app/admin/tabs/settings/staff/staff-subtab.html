@@ -10,17 +10,17 @@
       <form id="addUserForm" class="clean-form">
         <div class="form-group">
           <label>Nombre del Empleado *</label>
-          <input type="text" id="newUserName" placeholder="ej: Mateo González" required>
+          <input type="text" id="newUserName" maxlength="120" placeholder="ej: Mateo González" required>
         </div>
 
         <div class="form-group">
           <label>Correo Electrónico *</label>
-          <input type="email" id="newUserEmail" placeholder="ej: mateo@restaurante.com" required>
+          <input type="email" id="newUserEmail" maxlength="255" placeholder="ej: mateo@restaurante.com" required>
         </div>
 
         <div class="form-group">
           <label>Contraseña *</label>
-          <input type="password" id="newUserPassword" placeholder="Mínimo 6 caracteres" required>
+          <input type="password" id="newUserPassword" minlength="6" maxlength="100" placeholder="Mínimo 6 caracteres" required>
         </div>
 
         <div class="form-group">

@@ -5,6 +5,8 @@
 
 import { BUSINESS_PROFILES } from '../shared/menuData.js';
 import { db } from '../shared/db.js';
+import { INPUT_LIMITS, validateEmail, validateTextLength } from '../shared/utils/validators.js';
+import { bindClearErrorOnInput, clearFieldErrors, showFieldError } from './utils/form-feedback.js';
 import {
   reloadPhonePreview as renderPhonePreview,
   setupPhonePreview
@@ -148,12 +150,19 @@ function setupLogin() {
   });
 
   if (sessionStorage.getItem('aura_admin_logged') === 'true') {
-    adminState.isLoggedIn = true;
-    const savedProfile = sessionStorage.getItem('aura_active_profile');
-    if (savedProfile) {
-      adminState.currentProfileId = savedProfile;
-    }
-    showDashboard();
+    db.checkSessionApi().then((session) => {
+      if (session.authenticated || session.offline) {
+        adminState.isLoggedIn = true;
+        const savedProfile = sessionStorage.getItem('aura_active_profile');
+        if (savedProfile) {
+          adminState.currentProfileId = savedProfile;
+        }
+        showDashboard();
+      } else {
+        sessionStorage.removeItem('aura_admin_logged');
+        sessionStorage.removeItem('aura_user_role');
+      }
+    });
   }
 
   loginForm.addEventListener('submit', async (e) => {
@@ -249,9 +258,9 @@ function setupUserMenuAndProfile() {
   });
 
   // Opción "Cerrar Sesión"
-  document.getElementById('btnLogout')?.addEventListener('click', () => {
+  document.getElementById('btnLogout')?.addEventListener('click', async () => {
     if (dropdown) dropdown.style.display = 'none';
-    db.logoutApi();
+    await db.logoutApi();
     adminState.isLoggedIn = false;
     document.getElementById('adminDashboardSection').style.display = 'none';
     document.getElementById('loginSection').style.display = 'flex';
@@ -300,37 +309,51 @@ function setupUserMenuAndProfile() {
   cancelBtn?.addEventListener('click', closeUserProfileModal);
   backdrop?.addEventListener('click', closeUserProfileModal);
 
+  bindClearErrorOnInput(form);
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const name = document.getElementById('inputUserProfileName').value.trim();
-    const email = document.getElementById('inputUserProfileEmail').value.trim();
-    const newPass = document.getElementById('inputUserNewPassword').value.trim();
-    const confirmPass = document.getElementById('inputUserConfirmPassword').value.trim();
+    clearFieldErrors(form);
+    const nameInput = document.getElementById('inputUserProfileName');
+    const emailInput = document.getElementById('inputUserProfileEmail');
+    const newPassInput = document.getElementById('inputUserNewPassword');
+    const confirmPassInput = document.getElementById('inputUserConfirmPassword');
 
-    if (!name || !email) {
-      if (errorDiv) {
-        errorDiv.textContent = 'El nombre y correo electrónico son obligatorios.';
-        errorDiv.style.display = 'block';
-      }
+    const nameCheck = validateTextLength(nameInput.value, 'El nombre completo', {
+      min: 1,
+      max: INPUT_LIMITS.NAME_MAX_LEN,
+      required: true
+    });
+    const emailCheck = validateEmail(emailInput.value, { required: true });
+    const newPass = newPassInput.value.trim();
+    const confirmPass = confirmPassInput.value.trim();
+
+    if (!nameCheck.valid) {
+      showFieldError(nameInput, nameCheck.error, { container: form, scroll: false });
+      return;
+    }
+    if (!emailCheck.valid) {
+      showFieldError(emailInput, emailCheck.error, { container: form, scroll: false });
       return;
     }
 
     if (newPass) {
-      if (newPass.length < 6) {
-        if (errorDiv) {
-          errorDiv.textContent = 'La nueva contraseña debe tener al menos 6 caracteres.';
-          errorDiv.style.display = 'block';
-        }
+      const passCheck = validateTextLength(newPass, 'La nueva contraseña', {
+        min: INPUT_LIMITS.PASSWORD_MIN_LEN,
+        max: INPUT_LIMITS.PASSWORD_MAX_LEN,
+        required: true
+      });
+      if (!passCheck.valid) {
+        showFieldError(newPassInput, passCheck.error, { container: form, scroll: false });
         return;
       }
       if (newPass !== confirmPass) {
-        if (errorDiv) {
-          errorDiv.textContent = 'Las contraseñas no coinciden.';
-          errorDiv.style.display = 'block';
-        }
+        showFieldError(confirmPassInput, 'Las contraseñas no coinciden.', { container: form, scroll: false });
         return;
       }
     }
+
+    const name = nameCheck.value;
+    const email = emailCheck.value;
 
     const updates = { name, email };
     if (newPass) {

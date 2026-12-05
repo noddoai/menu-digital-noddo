@@ -55,7 +55,7 @@ body {
   padding: 10px 20px;
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-lg);
-  z-index: 300;
+  z-index: 2000;
   font-weight: 600;
   font-size: 0.85rem;
   display: flex;

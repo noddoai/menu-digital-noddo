@@ -1,11 +1,10 @@
 /**
  * Cliente HTTP centralizado para toda la app (Vanilla ES Modules).
- * Normaliza URL base, método, headers (Content-Type + Bearer JWT), timeout,
- * serialización de body y manejo uniforme de respuestas/errores.
+ * Normaliza URL base, método, headers, envío de cookies HttpOnly (credentials: 'include'),
+ * timeout, serialización de body y manejo uniforme de respuestas/errores.
  */
 
 export const API_BASE_URL = window.LOCATION_API_URL || `${window.location.origin}/api/v1`;
-export const AUTH_TOKEN_STORAGE_KEY = 'aura_auth_token_v1';
 
 export class ApiError extends Error {
   constructor(message, status, data = null) {
@@ -13,14 +12,6 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
     this.data = data;
-  }
-}
-
-export function getAuthToken() {
-  try {
-    return localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
   }
 }
 
@@ -48,7 +39,7 @@ async function parseResponseBody(response) {
  * @param {string} [options.method='GET'] - Método HTTP.
  * @param {any} [options.body] - Payload; los objetos planos se serializan a JSON automáticamente.
  * @param {Record<string, string>} [options.headers] - Headers extra o para sobrescribir los defaults.
- * @param {boolean} [options.auth=true] - Adjunta Authorization Bearer si hay token guardado.
+ * @param {RequestCredentials} [options.credentials='include'] - Política de cookies (default: 'include').
  * @param {RequestCache} [options.cache] - Política de caché de fetch (ej: 'no-store').
  * @param {number} [options.timeoutMs] - Timeout en ms si no se pasa signal explícito.
  * @param {AbortSignal} [options.signal] - AbortSignal personalizado.
@@ -59,24 +50,23 @@ export async function apiRequest(endpoint, options = {}) {
     method = 'GET',
     body,
     headers = {},
-    auth = true,
+    credentials = 'include',
     cache,
     timeoutMs,
     signal
   } = options;
 
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
-  const token = auth ? getAuthToken() : null;
 
   const finalHeaders = {
     ...(!isFormData && body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...headers
   };
 
   const fetchOptions = {
     method: method.toUpperCase(),
     headers: finalHeaders,
+    credentials,
     ...(cache ? { cache } : {})
   };
 
