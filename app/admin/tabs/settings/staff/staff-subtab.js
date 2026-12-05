@@ -4,6 +4,8 @@
  */
 
 import { db } from '../../../../shared/db.js';
+import { INPUT_LIMITS, validateEmail, validateTextLength } from '../../../../shared/utils/validators.js';
+import { bindClearErrorOnInput, clearFieldErrors, showFieldError } from '../../../utils/form-feedback.js';
 
 const STAFF_STORAGE_KEY = 'aura_staff_users_v1';
 const revealedStaffPasswords = new Set();
@@ -160,13 +162,44 @@ export function initStaffSubtab(context = {}) {
   staffContext = { ...staffContext, ...context };
 
   const form = document.getElementById('addUserForm');
+  bindClearErrorOnInput(form);
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const name = document.getElementById('newUserName').value.trim();
-    const email = document.getElementById('newUserEmail').value.trim();
-    const password = document.getElementById('newUserPassword').value.trim();
+    clearFieldErrors(form);
+    const nameInput = document.getElementById('newUserName');
+    const emailInput = document.getElementById('newUserEmail');
+    const passInput = document.getElementById('newUserPassword');
+
+    const nameCheck = validateTextLength(nameInput.value, 'El nombre del empleado', {
+      min: 1,
+      max: INPUT_LIMITS.NAME_MAX_LEN,
+      required: true
+    });
+    if (!nameCheck.valid) {
+      showFieldError(nameInput, nameCheck.error, { container: form });
+      return;
+    }
+
+    const emailCheck = validateEmail(emailInput.value, { required: true });
+    if (!emailCheck.valid) {
+      showFieldError(emailInput, emailCheck.error, { container: form });
+      return;
+    }
+
+    const passCheck = validateTextLength(passInput.value, 'La contraseña', {
+      min: INPUT_LIMITS.PASSWORD_MIN_LEN,
+      max: INPUT_LIMITS.PASSWORD_MAX_LEN,
+      required: true
+    });
+    if (!passCheck.valid) {
+      showFieldError(passInput, passCheck.error, { container: form });
+      return;
+    }
+
+    const name = nameCheck.value;
+    const email = emailCheck.value;
+    const password = passCheck.value;
     const role = document.getElementById('newUserRole').value;
-    if (!name || !email || !password) return;
 
     const users = getStaffUsers();
     users.unshift({

@@ -47,6 +47,7 @@ Guía rápida para desarrolladores y agentes de IA sobre **qué contiene cada ar
 | `docs/architecture/database-model.dbml` | Exportación DBML del modelo relacional lista para visualizar y compartir en dbdiagram.io. |
 | `docs/architecture/file-index.md` | Este inventario archivo por archivo. |
 | `docs/specs/database-rbac-and-prisma-migration.md` | Especificación funcional y plan por fases (Organizaciones/Sucursales, RBAC, excepciones custom y migración a Prisma). |
+| `docs/specs/input-validation-and-limits.md` | Reglas de validación de precios, longitudes de texto y controles de entrada para backend, frontend y DB futura. |
 
 ---
 
@@ -59,6 +60,7 @@ Guía rápida para desarrolladores y agentes de IA sobre **qué contiene cada ar
 | `app/shared/menuData.js` | Perfiles demo (`BUSINESS_PROFILES`) y catálogo inicial (`MENU_ITEMS`). Importado también por `server/server.js` para `memoryDb`. |
 | `app/shared/utils/asset-url.js` | Helper `resolveAssetUrl(url)` para normalizar rutas de imágenes locales (`/assets/...`). |
 | `app/shared/utils/formatters.js` | Helper `formatPrice(amount, symbol)` para formateo de moneda (`$` y `€`). |
+| `app/shared/utils/validators.js` | Constantes `INPUT_LIMITS` y validadores puros (precios, longitudes, tiempo de cocina, porcentajes, email y color hex) compartidos por `app/admin/` y `server/src/`. |
 | `app/shared/styles/tokens.css` | Design tokens (`:root`, `[data-theme-mode]`, `[data-theme]`) y `@import` de Google Fonts. |
 | `app/shared/styles/base.css` | Reset CSS global, `body`, `.modal-backdrop` / `.sheet-backdrop` y `.toast-notification`. |
 
@@ -95,6 +97,7 @@ Guía rápida para desarrolladores y agentes de IA sobre **qué contiene cada ar
 | `app/admin/components/image-dropzone.js` | Componente reutilizable `setupDropzone` para subida de imágenes por drag & drop o selector. |
 | `app/admin/components/phone-preview/phone-preview.html` | Markup del marco iPhone de vista previa en tiempo real. |
 | `app/admin/components/phone-preview/phone-preview.js` | Lógica de `reloadPhonePreview` y `setupPhonePreview` sobre el `<iframe>`. |
+| `app/admin/utils/form-feedback.js` | Helpers visuales de validación (`.input-invalid` y `.field-error-text`) para todos los formularios del panel admin. |
 | `app/admin/tabs/catalog/catalog-tab.html` | Markup de la pestaña *Catálogo & Precios*. |
 | `app/admin/tabs/catalog/catalog-tab.js` | Tabla de platos, edición de precio inline, filtros, aumento masivo (%) y modal editor de platos/ingredientes/variantes/combos. |
 | `app/admin/tabs/stock/stock-tab.html` | Markup de la pestaña *Disponibles*. |

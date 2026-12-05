@@ -1,3 +1,4 @@
+import { validateDishPayload } from '../../../../app/shared/utils/validators.js';
 import {
   createItemForTenant,
   deleteItemById,
@@ -12,7 +13,14 @@ export async function listItems(req, res) {
 }
 
 export async function createItem(req, res) {
-  const item = await createItemForTenant(req.user.tenantId, req.body);
+  const body = req.body || {};
+  const validation = validateDishPayload(body, { requireShortDescription: false });
+  if (!validation.valid) {
+    return res.status(400).json({ error: validation.error });
+  }
+
+  const sanitizedBody = { ...body, ...validation.data };
+  const item = await createItemForTenant(req.user.tenantId, sanitizedBody);
   return res.status(201).json({ message: 'Plato guardado exitosamente', item });
 }
 

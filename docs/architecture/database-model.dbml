@@ -47,6 +47,11 @@ Enum LeadStatus {
   ARCHIVED
 }
 
+Enum TranslationSource {
+  AI
+  MANUAL
+}
+
 // ==========================================
 // A. ORGANIZACIÓN Y SUCURSALES
 // ==========================================
@@ -186,11 +191,11 @@ Table items {
   id uuid [pk, default: `gen_random_uuid()`]
   restaurant_id uuid [not null, ref: > restaurants.id]
   category_id uuid [not null, ref: > categories.id]
-  name varchar [not null]
-  price decimal(10,2) [not null]
+  name varchar(120) [not null]
+  price decimal(10,2) [not null, note: 'CHECK (price >= 0)']
   formatted_price_override varchar
-  short_description text
-  full_story text
+  short_description varchar(300)
+  full_story text [note: 'Max 2000 chars en validacion app']
   is_available boolean [not null, default: true]
   is_chef_special boolean [not null, default: false]
   is_featured boolean [not null, default: false]
@@ -304,8 +309,10 @@ Table item_ingredients {
 Table category_translations {
   id uuid [pk, default: `gen_random_uuid()`]
   category_id uuid [not null, ref: > categories.id]
-  locale varchar [not null]
-  name varchar [not null]
+  locale varchar(10) [not null]
+  name varchar(120) [not null]
+  source TranslationSource [not null, default: 'AI']
+  updated_at timestamptz [not null, default: `now()`]
 
   indexes {
     (category_id, locale) [unique]
@@ -315,10 +322,12 @@ Table category_translations {
 Table item_translations {
   id uuid [pk, default: `gen_random_uuid()`]
   item_id uuid [not null, ref: > items.id]
-  locale varchar [not null]
-  name varchar [not null]
-  short_description text
-  full_story text
+  locale varchar(10) [not null]
+  name varchar(120) [not null]
+  short_description varchar(300)
+  full_story text [note: 'Max 2000 chars en validacion app']
+  source TranslationSource [not null, default: 'AI']
+  updated_at timestamptz [not null, default: `now()`]
 
   indexes {
     (item_id, locale) [unique]

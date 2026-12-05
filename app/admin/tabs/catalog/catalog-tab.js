@@ -5,7 +5,19 @@
 
 import { db } from '../../../shared/db.js';
 import { resolveAssetUrl } from '../../../shared/utils/asset-url.js';
+import {
+  INPUT_LIMITS,
+  validateBulkPercent,
+  validateDishPayload,
+  validatePrice
+} from '../../../shared/utils/validators.js';
 import { setupDropzone } from '../../components/image-dropzone.js';
+import {
+  bindClearErrorOnInput,
+  clearFieldErrors,
+  clearSingleFieldError,
+  showFieldError
+} from '../../utils/form-feedback.js';
 
 const catalogState = {
   searchQuery: '',
@@ -108,7 +120,7 @@ export function renderCatalogTab() {
       <td>
         <div style="display:flex; align-items:center; gap:6px;">
           <span class="inline-price-symbol" style="font-weight:700; color:#475569;">${currSymbol}</span>
-          <input type="number" class="inline-price-input" data-id="${item.id}" value="${item.price}" step="any">
+          <input type="number" class="inline-price-input" data-id="${item.id}" value="${item.price}" min="${INPUT_LIMITS.PRICE_MIN}" max="${INPUT_LIMITS.PRICE_MAX}" step="any">
         </div>
       </td>
       <td>
@@ -154,13 +166,20 @@ export function renderCatalogTab() {
     });
 
     const priceInput = tr.querySelector('.inline-price-input');
+    priceInput.addEventListener('input', () => clearSingleFieldError(priceInput));
     const updateInlinePrice = () => {
-      const newPrice = parseFloat(priceInput.value);
-      if (!isNaN(newPrice) && newPrice >= 0 && newPrice !== item.price) {
-        item.price = newPrice;
-        item.formattedPrice = `${currSymbol} ${newPrice.toLocaleString('es-AR')}`;
+      const check = validatePrice(priceInput.value, `El precio de "${item.name}"`);
+      if (!check.valid) {
+        showFieldError(priceInput, check.error, { container: priceInput.closest('td'), scroll: false });
+        priceInput.value = item.price;
+        return;
+      }
+      clearSingleFieldError(priceInput);
+      if (check.value !== item.price) {
+        item.price = check.value;
+        item.formattedPrice = `${currSymbol} ${check.value.toLocaleString('es-AR')}`;
         db.saveItem(item);
-        catalogContext.showToast(`Precio de "${item.name}" actualizado a ${currSymbol}${newPrice}`);
+        catalogContext.showToast(`Precio de "${item.name}" actualizado a ${currSymbol}${check.value}`);
         catalogContext.onCatalogUpdated();
       }
     };
@@ -191,15 +210,22 @@ export function renderCatalogTab() {
 }
 
 function setupBulkPriceHandler() {
-  document.getElementById('btnApplyBulkPrice')?.addEventListener('click', () => {
-    const percentInput = document.getElementById('bulkPercentInput');
-    const percent = parseFloat(percentInput.value);
+  const percentInput = document.getElementById('bulkPercentInput');
+  percentInput?.addEventListener('input', () => clearSingleFieldError(percentInput));
 
-    if (isNaN(percent) || percent === 0) {
-      alert('Ingrese un porcentaje válido');
+  document.getElementById('btnApplyBulkPrice')?.addEventListener('click', () => {
+    const check = validateBulkPercent(percentInput?.value);
+
+    if (!check.valid) {
+      if (percentInput) {
+        showFieldError(percentInput, check.error, { scroll: false });
+      } else {
+        catalogContext.showToast(`⚠️ ${check.error}`);
+      }
       return;
     }
 
+    const percent = check.value;
     const direction = percent > 0 ? `incrementar un +${percent}%` : `descontar un ${percent}%`;
     if (confirm(`¿Desea ${direction} a los precios de los platos actuales?`)) {
       const currSymbol = catalogContext.getCurrencySymbol() || '$';
@@ -209,7 +235,8 @@ function setupBulkPriceHandler() {
       items.forEach((item) => {
         if (catalogState.categoryFilter === 'all' || item.category === catalogState.categoryFilter) {
           const factor = 1 + percent / 100;
-          item.price = Math.round(item.price * factor);
+          const nextPrice = Math.min(INPUT_LIMITS.PRICE_MAX, Math.max(INPUT_LIMITS.PRICE_MIN, Math.round(item.price * factor)));
+          item.price = nextPrice;
           item.formattedPrice = `${currSymbol} ${item.price.toLocaleString('es-AR')}`;
           db.saveItem(item);
           count++;
@@ -231,14 +258,14 @@ function addIngredientRow(data = {}) {
   card.className = 'component-card-item';
   card.innerHTML = `
     <div class="component-card-header">
-      <input type="text" class="ing-name" placeholder="Nombre del componente (ej: Salmón Fresco)" value="${data.name || ''}" required>
+      <input type="text" class="ing-name" maxlength="${INPUT_LIMITS.NAME_MAX_LEN}" placeholder="Nombre del componente (ej: Salmón Fresco)" value="${data.name || ''}" required>
       <button type="button" class="btn-remove-layer" title="Eliminar componente">
         <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
       </button>
     </div>
     <div class="component-card-details">
-      <input type="text" class="ing-desc" placeholder="Descripción (ej: Corte magro rico en Omega-3)" value="${data.description || ''}">
-      <input type="text" class="ing-allergen" placeholder="Alérgenos (ej: Pescado)" value="${data.allergenWarning || ''}">
+      <input type="text" class="ing-desc" maxlength="${INPUT_LIMITS.INGREDIENT_DESC_MAX_LEN}" placeholder="Descripción (ej: Corte magro rico en Omega-3)" value="${data.description || ''}">
+      <input type="text" class="ing-allergen" maxlength="${INPUT_LIMITS.ALLERGEN_MAX_LEN}" placeholder="Alérgenos (ej: Pescado)" value="${data.allergenWarning || ''}">
     </div>
   `;
 
@@ -284,11 +311,11 @@ function addVariationRow(data = {}) {
 
   row.innerHTML = `
     <div style="flex: 1;">
-      <input type="text" class="var-name" placeholder="Nombre (ej: Simple, Doble, 500g)" value="${data.name || ''}" style="width: 100%; padding: 6px 10px; font-size: 0.85rem; border: 1px solid #cbd5e1; border-radius: 6px;" required>
+      <input type="text" class="var-name" maxlength="${INPUT_LIMITS.VARIATION_NAME_MAX_LEN}" placeholder="Nombre (ej: Simple, Doble, 500g)" value="${data.name || ''}" style="width: 100%; padding: 6px 10px; font-size: 0.85rem; border: 1px solid #cbd5e1; border-radius: 6px;" required>
     </div>
     <div style="width: 130px; position: relative; display: flex; align-items: center;">
       <span style="position: absolute; left: 10px; color: #475569; font-weight: 700; font-size: 0.85rem;" class="inline-price-symbol">${currSymbol}</span>
-      <input type="number" class="var-price" placeholder="0" value="${data.price !== undefined ? data.price : ''}" step="100" style="width: 100%; padding: 6px 10px 6px 26px; font-size: 0.85rem; border: 1px solid #cbd5e1; border-radius: 6px;" required>
+      <input type="number" class="var-price" placeholder="0" min="${INPUT_LIMITS.PRICE_MIN}" max="${INPUT_LIMITS.PRICE_MAX}" value="${data.price !== undefined ? data.price : ''}" step="any" style="width: 100%; padding: 6px 10px 6px 26px; font-size: 0.85rem; border: 1px solid #cbd5e1; border-radius: 6px;" required>
     </div>
     <button type="button" class="btn-remove-variation" style="background: none; border: none; color: #ef4444; cursor: pointer; padding: 4px;" title="Eliminar variación">
       <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
@@ -312,8 +339,8 @@ function collectVariationRows() {
 
   rows.forEach((row) => {
     const name = row.querySelector('.var-name')?.value.trim();
-    const price = parseFloat(row.querySelector('.var-price')?.value) || 0;
-    if (name) variations.push({ name, price });
+    const rawPrice = row.querySelector('.var-price')?.value;
+    if (name) variations.push({ name, price: rawPrice });
   });
 
   return variations;
@@ -407,12 +434,50 @@ function renderComboBuilderItems() {
   updateComboSavingsSummary();
 }
 
+function resolveDishFieldElement(fieldKey) {
+  if (!fieldKey) return null;
+  const staticMap = {
+    name: 'editDishName',
+    price: 'editDishPrice',
+    prepTime: 'editPrepTime',
+    shortDescription: 'editShortDesc',
+    fullStory: 'editFullStory'
+  };
+  if (staticMap[fieldKey]) {
+    return document.getElementById(staticMap[fieldKey]);
+  }
+  const varMatch = fieldKey.match(/^variation-(\d+)-(name|price)$/);
+  if (varMatch) {
+    const rows = document.querySelectorAll('#variationsRowsContainer .variation-row-item');
+    return rows[Number(varMatch[1])]?.querySelector(`.var-${varMatch[2]}`) || null;
+  }
+  const ingMatch = fieldKey.match(/^ingredient-(\d+)-(name|desc|allergen)$/);
+  if (ingMatch) {
+    const cards = document.querySelectorAll('#ingredientsRowsContainer .component-card-item');
+    return cards[Number(ingMatch[1])]?.querySelector(`.ing-${ingMatch[2]}`) || null;
+  }
+  return null;
+}
+
+function showDishFieldError(fieldKey, message) {
+  const modal = document.getElementById('adminDishModal');
+  clearFieldErrors(modal);
+  const input = resolveDishFieldElement(fieldKey);
+  if (!input) {
+    catalogContext.showToast(`⚠️ ${message}`);
+    return;
+  }
+  showFieldError(input, message, { container: modal, scroll: true });
+}
+
 function closeDishModal() {
+  clearFieldErrors(document.getElementById('adminDishModal'));
   document.getElementById('adminDishModal')?.classList.remove('active');
   document.getElementById('adminModalBackdrop')?.classList.remove('active');
 }
 
 function openDishModal(item) {
+  clearFieldErrors(document.getElementById('adminDishModal'));
   const modal = document.getElementById('adminDishModal');
   const backdrop = document.getElementById('adminModalBackdrop');
   const categorySelect = document.getElementById('editDishCategory');
@@ -455,6 +520,7 @@ function openDishModal(item) {
     document.getElementById('editDishName').value = item.name;
     document.getElementById('editDishCategory').value = item.category;
     document.getElementById('editDishPrice').value = item.price;
+    document.getElementById('editPrepTime').value = item.prepTime || '';
     document.getElementById('editIsFeatured').checked = !!item.isFeatured;
     document.getElementById('editIsAvailable').checked = item.isAvailable !== false;
     document.getElementById('editShortDesc').value = item.shortDescription || '';
@@ -512,11 +578,12 @@ function openDishModal(item) {
 }
 
 function saveDishData() {
-  const name = document.getElementById('editDishName').value.trim();
-  const price = parseFloat(document.getElementById('editDishPrice').value) || 0;
+  const rawName = document.getElementById('editDishName').value;
+  const rawPrice = document.getElementById('editDishPrice').value;
+  const rawPrepTime = document.getElementById('editPrepTime')?.value || '';
   const category = document.getElementById('editDishCategory').value;
-  const shortDescription = document.getElementById('editShortDesc').value.trim();
-  const fullStory = document.getElementById('editFullStory').value.trim();
+  const rawShortDescription = document.getElementById('editShortDesc').value;
+  const rawFullStory = document.getElementById('editFullStory').value;
   const heroImage = document.getElementById('editHeroImage').value.trim() || null;
   const layersOrIngredients = collectIngredientRows();
 
@@ -524,27 +591,47 @@ function saveDishData() {
   const variations = collectVariationRows();
   const isCombo = document.getElementById('editIsCombo')?.checked || false;
   const comboItems = isCombo ? catalogState.editingComboItems || [] : [];
-  const finalPrice = hasVariations && variations.length > 0 ? variations[0].price : price;
+
+  const validation = validateDishPayload(
+    {
+      name: rawName,
+      price: rawPrice,
+      prepTime: rawPrepTime,
+      shortDescription: rawShortDescription,
+      fullStory: rawFullStory,
+      hasVariations,
+      variations,
+      layersOrIngredients
+    },
+    { requireShortDescription: true }
+  );
+
+  if (!validation.valid) {
+    showDishFieldError(validation.field, validation.error);
+    return;
+  }
+
+  const clean = validation.data;
   const currSymbol = catalogContext.getCurrencySymbol() || '$';
 
   const itemData = {
     id: catalogState.editingDishId || undefined,
     businessProfile: catalogContext.getProfileId(),
-    name,
-    price: finalPrice,
-    formattedPrice: `${currSymbol} ${finalPrice.toLocaleString('es-AR')}`,
+    name: clean.name,
+    price: clean.price,
+    formattedPrice: `${currSymbol} ${clean.price.toLocaleString('es-AR')}`,
     hasVariations,
-    variations,
+    variations: clean.variations,
     isCombo,
     comboItems,
     category,
-    shortDescription,
-    fullStory,
+    shortDescription: clean.shortDescription,
+    fullStory: clean.fullStory,
     isAvailable: document.getElementById('editIsAvailable').checked,
     isFeatured: document.getElementById('editIsFeatured').checked,
-    prepTime: '',
+    prepTime: clean.prepTime,
     media: { heroImage },
-    layersOrIngredients,
+    layersOrIngredients: clean.layersOrIngredients,
     dietaryFlags: {
       isGlutenFree: document.getElementById('dietGlutenFree').checked,
       isVegan: document.getElementById('dietVegan').checked,
@@ -585,6 +672,8 @@ export function initCatalogTab(context = {}) {
   document.getElementById('btnCloseAdminModal')?.addEventListener('click', closeDishModal);
   document.getElementById('btnCancelEdit')?.addEventListener('click', closeDishModal);
   document.getElementById('adminModalBackdrop')?.addEventListener('click', closeDishModal);
+
+  bindClearErrorOnInput(document.getElementById('dishEditForm'));
 
   document.getElementById('dishEditForm')?.addEventListener('submit', (e) => {
     e.preventDefault();

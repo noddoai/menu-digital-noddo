@@ -4,6 +4,8 @@
  */
 
 import { db } from '../../../../shared/db.js';
+import { INPUT_LIMITS, validateTextLength } from '../../../../shared/utils/validators.js';
+import { bindClearErrorOnInput, clearFieldErrors, showFieldError } from '../../../utils/form-feedback.js';
 
 let generalContext = {
   getProfileId: () => 'restaurant',
@@ -52,6 +54,7 @@ export function initGeneralSubtab(context = {}) {
 
   const form = document.getElementById('generalConfigForm');
   if (!form) return;
+  bindClearErrorOnInput(form);
 
   const logoInput = document.getElementById('inputLogoFile');
   const logoHidden = document.getElementById('inputBrandLogoUrl');
@@ -76,9 +79,31 @@ export function initGeneralSubtab(context = {}) {
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    clearFieldErrors(form);
     const profileId = generalContext.getProfileId();
-    const name = document.getElementById('inputBrandName').value.trim();
-    const tagline = document.getElementById('inputBrandTagline').value.trim();
+    const brandNameInput = document.getElementById('inputBrandName');
+    const brandTaglineInput = document.getElementById('inputBrandTagline');
+    const nameCheck = validateTextLength(brandNameInput.value, 'El nombre del comercio', {
+      min: 1,
+      max: INPUT_LIMITS.NAME_MAX_LEN,
+      required: true
+    });
+    if (!nameCheck.valid) {
+      showFieldError(brandNameInput, nameCheck.error, { container: form });
+      return;
+    }
+
+    const taglineCheck = validateTextLength(brandTaglineInput.value, 'El slogan', {
+      min: 0,
+      max: INPUT_LIMITS.TAGLINE_MAX_LEN
+    });
+    if (!taglineCheck.valid) {
+      showFieldError(brandTaglineInput, taglineCheck.error, { container: form });
+      return;
+    }
+
+    const name = nameCheck.value;
+    const tagline = taglineCheck.value;
     const menuIsActive = document.getElementById('inputMenuIsActive').checked;
     const logoUrl = document.getElementById('inputBrandLogoUrl')?.value.trim() || '';
 

@@ -1893,10 +1893,63 @@
   border-color: #ef4444 !important;
 }
 
-/* MODAL MAX WIDTH AMPLIADO */
+/* MODAL MAX WIDTH AMPLIADO & SCROLL INTERNO SIN CORTAR BORDES REDONDEADOS */
 .corporate-modal-spacious {
   max-width: 1020px !important;
-  padding: 32px 36px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.corporate-modal-spacious .modal-header-clean {
+  padding: 26px 36px 16px;
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.corporate-modal-spacious .spacious-modal-form {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 22px 36px 28px;
+}
+
+.corporate-modal-spacious .spacious-modal-form::-webkit-scrollbar {
+  width: 8px;
+}
+
+.corporate-modal-spacious .spacious-modal-form::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.corporate-modal-spacious .spacious-modal-form::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.corporate-modal-spacious .spacious-modal-form::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.admin-body input.input-invalid,
+.admin-body select.input-invalid,
+.admin-body textarea.input-invalid,
+.spacious-modal-form input.input-invalid,
+.spacious-modal-form select.input-invalid,
+.spacious-modal-form textarea.input-invalid,
+.inline-price-input.input-invalid {
+  border-color: #ef4444 !important;
+  background-color: #fef2f2 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14) !important;
+}
+
+.field-error-text {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #dc2626;
 }
 
 .modal-sections-grid {

@@ -48,6 +48,11 @@ enum LeadStatus {
   CONVERTED
   ARCHIVED
 }
+
+enum TranslationSource {
+  AI
+  MANUAL
+}
 ```
 
 ---
@@ -82,8 +87,8 @@ enum LeadStatus {
 18. **`item_ingredients`**: `id`, `restaurant_id` (FK), `item_id` (FK), `ingredient_id` (FK), `is_removable`, `is_extra`, `extra_cost`, `display_order`, `UNIQUE(item_id, ingredient_id)`.
 
 ### E. Traducciones, Marketing, QR y Leads
-19. **`category_translations`**: `id`, `category_id` (FK), `locale`, `name`, `UNIQUE(category_id, locale)`.
-20. **`item_translations`**: `id`, `item_id` (FK), `locale`, `name`, `short_description`, `full_story`, `UNIQUE(item_id, locale)`.
+19. **`category_translations`**: `id`, `category_id` (FK), `locale`, `name` (`VARCHAR(120)`), `source` (`TranslationSource`, default `AI`), `updated_at`, `UNIQUE(category_id, locale)`.
+20. **`item_translations`**: `id`, `item_id` (FK), `locale`, `name` (`VARCHAR(120)`), `short_description` (`VARCHAR(300)`), `full_story` (`TEXT`, máx. 2000 chars en app), `source` (`TranslationSource`, default `AI`), `updated_at`, `UNIQUE(item_id, locale)`.
 21. **`promotions`**: `id`, `restaurant_id` (FK), `title`, `subtitle`, `badge`, `show_text_overlay`, `image_url`, `button_text`, `target_item_id` (FK nullable), `is_active`, `start_date`, `end_date`, `display_order`.
 22. **`qr_codes`**: `id`, `restaurant_id` (FK UNIQUE), `target_url`, `fg_color`, `bg_color`, `logo_embed_url`, `size_px`, `download_count`.
 23. **`b2b_leads`**: `id`, `full_name`, `business_name`, `phone_whatsapp`, `email`, `business_type`, `offer_claimed`, `status` (`LeadStatus`), `created_at`.

@@ -5,6 +5,8 @@
 
 import { db } from '../../../shared/db.js';
 import { resolveAssetUrl } from '../../../shared/utils/asset-url.js';
+import { INPUT_LIMITS, validateTextLength } from '../../../shared/utils/validators.js';
+import { bindClearErrorOnInput, clearFieldErrors, showFieldError } from '../../utils/form-feedback.js';
 
 let bannersContext = {
   getProfileId: () => 'restaurant',
@@ -103,6 +105,7 @@ export function initBannersTab(context = {}) {
   const btnSave = document.getElementById('btnSaveCroppedBanner');
   const overlayToggle = document.getElementById('bannerShowTextOverlay');
   const overlayFields = document.getElementById('bannerTextOverlayFields');
+  bindClearErrorOnInput(overlayFields);
 
   if (overlayToggle && overlayFields) {
     overlayToggle.addEventListener('change', (e) => {
@@ -214,10 +217,35 @@ export function initBannersTab(context = {}) {
     if (!currentCropImage || !canvas) return;
     const croppedBase64 = canvas.toDataURL('image/jpeg', 0.88);
 
+    clearFieldErrors(overlayFields);
     const showTextOverlay = document.getElementById('bannerShowTextOverlay')?.checked || false;
-    const badge = document.getElementById('bannerOverlayBadge')?.value.trim() || '';
-    const title = document.getElementById('bannerOverlayTitle')?.value.trim() || '';
-    const subtitle = document.getElementById('bannerOverlaySubtitle')?.value.trim() || '';
+    const badgeInput = document.getElementById('bannerOverlayBadge');
+    const titleInput = document.getElementById('bannerOverlayTitle');
+    const subtitleInput = document.getElementById('bannerOverlaySubtitle');
+
+    const badgeCheck = validateTextLength(badgeInput?.value, 'La etiqueta del banner', {
+      max: INPUT_LIMITS.BANNER_BADGE_MAX_LEN
+    });
+    const titleCheck = validateTextLength(titleInput?.value, 'El título del banner', {
+      max: INPUT_LIMITS.BANNER_TITLE_MAX_LEN
+    });
+    const subtitleCheck = validateTextLength(subtitleInput?.value, 'El subtítulo del banner', {
+      max: INPUT_LIMITS.BANNER_SUBTITLE_MAX_LEN
+    });
+
+    const firstFailed = [
+      [badgeCheck, badgeInput],
+      [titleCheck, titleInput],
+      [subtitleCheck, subtitleInput]
+    ].find(([res]) => !res.valid);
+    if (firstFailed) {
+      showFieldError(firstFailed[1], firstFailed[0].error, { container: overlayFields });
+      return;
+    }
+
+    const badge = badgeCheck.value;
+    const title = titleCheck.value;
+    const subtitle = subtitleCheck.value;
 
     const profileId = bannersContext.getProfileId();
     const banners = db.getPromoBanners(profileId) || [];
